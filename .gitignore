@@ -1,0 +1,22 @@
+# Runtime artifacts and secrets — never commit
+disk/.kai/vault/config.json
+disk/.kai/vault/credentials.vault
+disk/.kai/vault/credentials.vault.new
+disk/.kai/vault/.session
+disk/.kai/vault/.st
+disk/.kai/vault/.result
+disk/.kai/vault/.flush.lock
+disk/.kai/vault/.serial
+disk/.kai/vault/.secrets-manifest
+disk/.kai/vault/pending.jsonl
+
+# Bundled toolchain and redirected HOME (not part of this project)
+disk/.kai/claude-cli/
+disk/.kai/claude-home/
+
+# Server config with real credentials
+server/config.php
+
+Thumbs.db
+desktop.ini
+.DS_Store
