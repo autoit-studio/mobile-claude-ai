@@ -1,4 +1,4 @@
-// Keith AI - SessionStart hook.
+// Mobile Claude - SessionStart hook.
 // Injects the disk's cross-machine memory into the session automatically, so
 // "know-how follows the owner" holds by construction rather than by the model
 // remembering to go look. Prints context on stdout; the hook contract treats
@@ -70,7 +70,7 @@ async function main() {
 
     if (!alwaysItems.length && !rest.length) return;
 
-    let out = '## Keith AI — recalled experience (from your portable memory)\n';
+    let out = '## Mobile Claude — recalled experience (from your portable memory)\n';
     out += render(alwaysItems, 'Always remember');
     out += render(rest, 'Recent experience');
     out += '\nUpdate this memory as you work: ' +

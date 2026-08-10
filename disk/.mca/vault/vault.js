@@ -1,4 +1,4 @@
-// Keith AI Vault - three-factor credential encryption.
+// Mobile Claude Vault - three-factor credential encryption.
 //   factor 1: USB hardware serial   (something you have)
 //   factor 2: server_key from the Y API (remote authorization, revocable)
 //   factor 3: PIN                    (something you know)
@@ -16,7 +16,7 @@ const https = require('https');
 const readline = require('readline');
 const { execSync } = require('child_process');
 
-const SALT = 'KeithAI-Vault-v3';
+const SALT = 'MobileClaude-Vault-v1';
 const ALGO = 'aes-256-gcm';
 const PIN_ROUNDS = 200000;
 
@@ -129,7 +129,7 @@ function askPin(label) {
 // What the server sees. Salted with the serial so it cannot be replayed
 // against a different device's record.
 function pinVerifier(pin, serial) {
-    return crypto.pbkdf2Sync(pin, Buffer.from(`kad-pin|${serial}`), PIN_ROUNDS, 32, 'sha256')
+    return crypto.pbkdf2Sync(pin, Buffer.from(`mca-pin|${serial}`), PIN_ROUNDS, 32, 'sha256')
                  .toString('hex');
 }
 

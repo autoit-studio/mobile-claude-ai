@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keith AI Disk - Remote device authorization server (MariaDB).
+"""Mobile Claude AI - Remote device authorization server (MariaDB).
 
 Stores half of the vault decryption key. USB must SSH here to retrieve it.
 Revoke = vault permanently locked, no other devices affected.
@@ -15,10 +15,10 @@ import json, sys, os, secrets
 import pymysql
 
 DB_CONFIG = {
-    'host': os.environ.get('KAD_DB_HOST', '127.0.0.1'),
-    'user': os.environ.get('KAD_DB_USER', 'keith_ai'),
-    'password': os.environ.get('KAD_DB_PASS', ''),
-    'database': os.environ.get('KAD_DB_NAME', 'keith_ai_disk'),
+    'host': os.environ.get('MCA_DB_HOST', '127.0.0.1'),
+    'user': os.environ.get('MCA_DB_USER', 'mobile_claude'),
+    'password': os.environ.get('MCA_DB_PASS', ''),
+    'database': os.environ.get('MCA_DB_NAME', 'mobile_claude_ai'),
     'charset': 'utf8mb4'
 }
 

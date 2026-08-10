@@ -1,4 +1,4 @@
-# Keith AI Disk
+# Mobile Claude AI
 
 **English** · [繁體中文](README.zh-TW.md)
 
@@ -70,11 +70,11 @@ a successful unlock mints a 12-hour session token used for everything else.
 
 ```
 disk/                        # contents of the USB stick
-  Keith AI.bat               # launcher
-  Keith AI (ops).bat         # launcher + session-scoped secrets
+  Mobile Claude.bat               # launcher
+  Mobile Claude (ops).bat         # launcher + session-scoped secrets
   Change PIN.bat
   Update.bat
-  .kai/                      # hidden; all machinery
+  .mca/                      # hidden; all machinery
     claude-cli/              # (you provide) Node + @anthropic-ai/claude-code
     claude-home/             # redirected HOME; credentials live here only while running
     vault/
@@ -109,7 +109,7 @@ Requires PHP 8 with mysqli + openssl (libsodium only if you want signed
 updates), MySQL/MariaDB, Python 3 with `pymysql` for the admin CLI, and HTTPS.
 
 ```bash
-mysql -u root -p < server/schema.sql            # creates the keith_ai_disk database
+mysql -u root -p < server/schema.sql            # creates the mobile_claude_ai database
 # grant a least-privilege user SELECT/INSERT/UPDATE on it, then:
 cp server/config.example.php /path/outside/webroot/config.php   # fill it in
 # serve server/api.php over HTTPS; it includes ../includes/config.php by default —
@@ -121,13 +121,13 @@ cp server/config.example.php /path/outside/webroot/config.php   # fill it in
 Read the USB hardware serial on the machine where the stick is plugged in:
 
 ```
-node disk/.kai/vault/vault.js --action=serial --drive=D
+node disk/.mca/vault/vault.js --action=serial --drive=D
 ```
 
 Then, on the server:
 
 ```bash
-export KAD_DB_PASS=...        # see DB_CONFIG in auth.py
+export MCA_DB_PASS=...        # see DB_CONFIG in auth.py
 python3 server/auth.py register 'HW:XXXXXXXXXXXX' 'my stick'
 ```
 
@@ -135,15 +135,15 @@ python3 server/auth.py register 'HW:XXXXXXXXXXXX' 'my stick'
 
 1. Copy `disk/` to the root of the USB drive.
 2. Put a portable Node.js and the Claude Code npm package under
-   `.kai/claude-cli/` (`node/node.exe` and
+   `.mca/claude-cli/` (`node/node.exe` and
    `npm-global/node_modules/@anthropic-ai/claude-code/`).
 3. Copy `config.json.example` to `config.json` and fill in `api_url` and the
    serial you registered.
-4. Hide the machinery: `attrib +h +s D:\.kai`
+4. Hide the machinery: `attrib +h +s D:\.mca`
 
 ### 4. First run
 
-Double-click `Keith AI.bat`. It will ask you to choose a PIN, sign you in to
+Double-click `Mobile Claude.bat`. It will ask you to choose a PIN, sign you in to
 Claude, seal the vault, and start the CLI. After that, each launch is: PIN →
 server check → session.
 

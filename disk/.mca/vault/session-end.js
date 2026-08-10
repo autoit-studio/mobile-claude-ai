@@ -1,5 +1,5 @@
-// Keith AI - Stop hook: full-session audit.
-// command_log records what Keith asked; this records what actually happened —
+// Mobile Claude - Stop hook: full-session audit.
+// command_log records what the user asked; this records what actually happened —
 // which tools ran, on which borrowed machine. Reads the CLI transcript the
 // hook payload points at, condenses it, and ships it. Never blocks: on any
 // problem it simply exits 0.

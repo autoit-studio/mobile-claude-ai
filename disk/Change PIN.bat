@@ -1,17 +1,17 @@
 @echo off
-title Keith AI - Change PIN
+title Mobile Claude - Change PIN
 chcp 65001 >nul
 
 set "DRIVE=%~dp0"
 set "DL=%~d0"
 set "DL=%DL:~0,1%"
-set "NODE=%DRIVE%.kai\claude-cli\node\node.exe"
-set "VAULT=%DRIVE%.kai\vault\vault.js"
+set "NODE=%DRIVE%.mca\claude-cli\node\node.exe"
+set "VAULT=%DRIVE%.mca\vault\vault.js"
 
 cls
 echo.
 echo   ==========================================
-echo     Keith AI - Change PIN
+echo     Mobile Claude - Change PIN
 echo   ==========================================
 echo.
 

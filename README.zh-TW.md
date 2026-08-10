@@ -1,4 +1,4 @@
-# Keith AI Disk
+# Mobile Claude AI
 
 [English](README.md) · **繁體中文**
 
@@ -47,11 +47,11 @@ PIN **從不離開隨身碟**：送出的只是 PBKDF2 驗證子，伺服器比�
 
 ```
 disk/                        # 隨身碟的內容
-  Keith AI.bat               # 啟動器
-  Keith AI (ops).bat         # 啟動器 + 遞送工作階段祕密
+  Mobile Claude.bat               # 啟動器
+  Mobile Claude (ops).bat         # 啟動器 + 遞送工作階段祕密
   Change PIN.bat             # 變更 PIN
   Update.bat                 # 更新
-  .kai/                      # 隱藏資料夾；所有機件都在這裡
+  .mca/                      # 隱藏資料夾；所有機件都在這裡
     claude-cli/              # （你自行放入）Node 與 @anthropic-ai/claude-code
     claude-home/             # 被導向的 HOME；憑證只在執行期間存在於此
     vault/
@@ -85,7 +85,7 @@ server/
 需求：PHP 8（含 mysqli、openssl；若要簽章更新則需 libsodium）、MySQL/MariaDB、Python 3 加 `pymysql`（管理指令用）、以及 HTTPS。
 
 ```bash
-mysql -u root -p < server/schema.sql            # 建立 keith_ai_disk 資料庫
+mysql -u root -p < server/schema.sql            # 建立 mobile_claude_ai 資料庫
 # 授予一個最小權限帳號 SELECT/INSERT/UPDATE，然後：
 cp server/config.example.php /網站根目錄之外/config.php   # 填入設定
 # 用 HTTPS 提供 server/api.php；它預設引用 ../includes/config.php —
@@ -97,27 +97,27 @@ cp server/config.example.php /網站根目錄之外/config.php   # 填入設定
 在插著隨身碟的電腦上讀出硬體序號：
 
 ```
-node disk/.kai/vault/vault.js --action=serial --drive=D
+node disk/.mca/vault/vault.js --action=serial --drive=D
 ```
 
 然後在伺服器上：
 
 ```bash
-export KAD_DB_PASS=...        # 參見 auth.py 的 DB_CONFIG
+export MCA_DB_PASS=...        # 參見 auth.py 的 DB_CONFIG
 python3 server/auth.py register 'HW:XXXXXXXXXXXX' '我的隨身碟'
 ```
 
 ### 3. 準備隨身碟
 
 1. 把 `disk/` 的內容複製到隨身碟根目錄。
-2. 在 `.kai/claude-cli/` 底下放入可攜版 Node.js 與 Claude Code 套件
+2. 在 `.mca/claude-cli/` 底下放入可攜版 Node.js 與 Claude Code 套件
    （`node/node.exe` 以及 `npm-global/node_modules/@anthropic-ai/claude-code/`）。
 3. 把 `config.json.example` 複製成 `config.json`，填入 `api_url` 與剛才註冊的序號。
-4. 隱藏機件：`attrib +h +s D:\.kai`
+4. 隱藏機件：`attrib +h +s D:\.mca`
 
 ### 4. 首次啟動
 
-雙擊 `Keith AI.bat`。它會請你設定 PIN、登入 Claude、封存金庫，然後啟動 CLI。之後每次啟動就是：輸入 PIN → 伺服器驗證 → 開始工作。
+雙擊 `Mobile Claude.bat`。它會請你設定 PIN、登入 Claude、封存金庫，然後啟動 CLI。之後每次啟動就是：輸入 PIN → 伺服器驗證 → 開始工作。
 
 PIN 限**英文字母與數字、4 碼以上** —— 因為啟動器會透過 `cmd.exe` 傳遞 PIN，其他字元會破壞管線。
 

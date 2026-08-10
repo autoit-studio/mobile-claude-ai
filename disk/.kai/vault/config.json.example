@@ -1,5 +1,0 @@
-{
-  "api_url": "https://your-server.example.com/kad/api.php",
-  "serial": "HW:XXXXXXXXXXXX",
-  "update_pubkey": ""
-}

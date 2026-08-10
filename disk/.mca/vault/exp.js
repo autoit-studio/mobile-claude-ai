@@ -1,4 +1,4 @@
-// Keith AI - experience log client.
+// Mobile Claude - experience log client.
 // A durable, searchable memory the portable Claude shares across every
 // machine it runs on. Backed by the Y experience table; authenticated with
 // the session_token minted at unlock (no long-term secret on disk).

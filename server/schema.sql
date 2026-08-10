@@ -1,7 +1,7 @@
--- Keith AI Disk schema
-CREATE DATABASE IF NOT EXISTS keith_ai_disk
+-- Mobile Claude AI schema
+CREATE DATABASE IF NOT EXISTS mobile_claude_ai
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE keith_ai_disk;
+USE mobile_claude_ai;
 
 /*M!999999\- enable the sandbox mode */ 
 
@@ -112,7 +112,7 @@ CREATE TABLE `secrets` (
   `serial` varchar(128) NOT NULL DEFAULT '' COMMENT 'either group- or serial-scoped',
   `name` varchar(128) NOT NULL,
   `rel_path` varchar(255) NOT NULL DEFAULT '' COMMENT 'where to drop it under claude-home, blank=env only',
-  `value_enc` mediumtext NOT NULL COMMENT 'AES-256-GCM(value, KAD_SECRETS_KEY)',
+  `value_enc` mediumtext NOT NULL COMMENT 'AES-256-GCM(value, MCA_SECRETS_KEY)',
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),

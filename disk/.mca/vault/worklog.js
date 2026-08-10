@@ -1,5 +1,5 @@
-// Keith AI - worklog client.
-// Files an entry into Keith's central worklog through the disk API. The
+// Mobile Claude - worklog client.
+// Files an entry into your central worklog through the disk API. The
 // worklog token lives on the server, never on the stick: the 12-hour session
 // token minted at unlock is proof enough of identity.
 //
@@ -54,7 +54,7 @@ async function main() {
         summary,
         content: content || '',
         category: category || 'work',
-        project: project || 'keith-ai-disk'
+        project: project || 'mobile-claude-ai'
     });
     if (r.ok) {
         const id = r.worklog && r.worklog.id ? `#${r.worklog.id}` : '';

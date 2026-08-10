@@ -1,4 +1,4 @@
-// Keith AI - UserPromptSubmit hook.
+// Mobile Claude - UserPromptSubmit hook.
 // Queues each prompt locally (instant, works offline), then flushes to the Y
 // API in a detached child. Never blocks the user's prompt; always exits 0.
 

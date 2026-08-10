@@ -1,11 +1,11 @@
 @echo off
-title Keith AI
+title Mobile Claude
 chcp 65001 >nul
 
 set "DRIVE=%~dp0"
 set "DL=%~d0"
 set "DL=%DL:~0,1%"
-set "BASE=%DRIVE%.kai\"
+set "BASE=%DRIVE%.mca\"
 set "NODE=%BASE%claude-cli\node\node.exe"
 set "CLAUDE=%BASE%claude-cli\npm-global\node_modules\@anthropic-ai\claude-code\bin\claude.exe"
 set "VAULT=%BASE%vault\vault.js"
@@ -23,7 +23,7 @@ cd /d "%BASE%workspace"
 cls
 echo.
 echo   ==========================================
-echo     Keith AI - Portable Assistant
+echo     Mobile Claude - Portable Assistant
 echo   ==========================================
 echo.
 
@@ -143,7 +143,7 @@ goto :authorized
 set "PINVAL="
 echo   [OK] Device authorized.
 echo.
-"%CLAUDE%" --name "Keith AI" %*
+"%CLAUDE%" --name "Mobile Claude" %*
 
 echo.
 echo   [*] Locking...
@@ -159,7 +159,7 @@ if "%LR%"=="LOCKED" (
 ) else (
   echo   [!] Could not lock ^(%LR%^) - likely offline.
   echo       Credentials were NOT shredded to avoid losing a refreshed token.
-  echo       Re-run Keith AI while online to re-lock, or remove the USB now
+  echo       Re-run Mobile Claude while online to re-lock, or remove the USB now
   echo       ^(next online launch will re-seal automatically^).
 )
 echo.
@@ -178,7 +178,7 @@ goto :halt
 :err_drive
 echo   [X] Vault does not match this device (wrong USB, or PIN/key reset).
 echo       If you intentionally reset the device on the server, delete
-echo       .kai\vault\credentials.vault to re-run first-time setup.
+echo       .mca\vault\credentials.vault to re-run first-time setup.
 goto :halt
 :err_locked
 echo   [X] Too many wrong PINs. Locked out, try later.
@@ -192,7 +192,7 @@ goto :halt
 
 :err_seal
 echo   [X] Could not seal the vault after login ^(%LR2%^) - likely offline.
-echo       Your login was kept (not shredded); re-run Keith AI while online.
+echo       Your login was kept (not shredded); re-run Mobile Claude while online.
 set "PINVAL="
 echo.
 pause

@@ -1,4 +1,4 @@
-// Keith AI - self-update.
+// Mobile Claude - self-update.
 // Fetches a signed manifest of the vault scripts and replaces any file whose
 // hash differs. The signature is verified against a public key pinned in
 // config.json, so a compromised server cannot push code to the stick: without

@@ -1,4 +1,4 @@
-// Keith AI - drains the local prompt queue to the Y API.
+// Mobile Claude - drains the local prompt queue to the Y API.
 // Runs detached after each prompt, and again at session start/end so
 // anything captured while offline still reaches the server later.
 

@@ -5,9 +5,9 @@ installation. Everything you need travels on the stick; the host computer is
 borrowed and changes from session to session.
 
 ## Where you are running
-- You launched from a hidden folder (`.kai`) on a USB drive. The drive letter
+- You launched from a hidden folder (`.mca`) on a USB drive. The drive letter
   may be `D:`, `E:`, `F:` — never hardcode it. Your working directory is the
-  drive's `workspace` folder; the toolchain sits beside it under `.kai`.
+  drive's `workspace` folder; the toolchain sits beside it under `.mca`.
 - `HOME`/`USERPROFILE` point at the USB, so your config, credentials, and this
   file live on the stick and follow the owner to any Windows machine.
 - **You are a guest on the host computer.** You may read and work on the host's
@@ -49,7 +49,7 @@ Use it for substantive work (deployments, fixes, builds), not for
 conversational turns.
 
 ## Ops mode
-`Keith AI (ops).bat` additionally delivers session-scoped secrets (SSH keys,
+`Mobile Claude (ops).bat` additionally delivers session-scoped secrets (SSH keys,
 tokens) into this stick's home for the session only; they are shredded when the
 vault re-locks. Use it when the task needs to reach the owner's servers.
 

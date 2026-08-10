@@ -1,0 +1,5 @@
+{
+  "api_url": "https://your-server.example.com/mca/api.php",
+  "serial": "HW:XXXXXXXXXXXX",
+  "update_pubkey": ""
+}

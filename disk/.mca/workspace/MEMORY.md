@@ -7,8 +7,8 @@ worth recalling on other machines, also push to the central experience log:
 ---
 
 ## System facts
-- Portable Claude Code on a USB drive; launched via `Keith AI.bat`.
-- All machinery lives under the hidden `.kai` folder; the drive letter varies.
+- Portable Claude Code on a USB drive; launched via `Mobile Claude.bat`.
+- All machinery lives under the hidden `.mca` folder; the drive letter varies.
 - Unlock requires: USB hardware serial + server authorization + PIN.
 - Prompts are audited to the server automatically.
 
