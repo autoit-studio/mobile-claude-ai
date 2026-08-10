@@ -5,7 +5,8 @@ Stores half of the vault decryption key. USB must SSH here to retrieve it.
 Revoke = vault permanently locked, no other devices affected.
 
 Usage:
-    python3 auth.py register <serial> [name]
+    python3 auth.py register <serial> [name] [owner] [force]
+    python3 auth.py set-info <serial> <name|owner|contact|note|group> <value>
     python3 auth.py revoke <serial>
     python3 auth.py enable <serial>
     python3 auth.py status [serial]
@@ -33,7 +34,7 @@ def _log_access(cur, serial, action, ok, detail='', client=None):
         (serial, action, int(ok), detail,
          c.get('ip'), c.get('hostname'), c.get('username'), c.get('os')))
 
-def register(serial, name='', force=False):
+def register(serial, name='', owner='', force=False):
     conn = db()
     cur = conn.cursor()
     server_key = secrets.token_hex(32)
@@ -41,12 +42,12 @@ def register(serial, name='', force=False):
         cur.execute('SELECT serial FROM devices WHERE serial=%s', (serial,))
         if cur.fetchone() and not force:
             print(json.dumps({'ok': False, 'error': 'already_registered',
-                              'hint': 'serial exists; rotating server_key would BRICK its vault. Use enable to re-key, or pass force=1.'}))
+                              'hint': 'serial exists; rotating server_key would BRICK its vault. Use enable to re-key intentionally, or pass force=1.'}))
             return
         cur.execute(
-            'INSERT INTO devices (serial, name, server_key) VALUES (%s, %s, %s) '
-            'ON DUPLICATE KEY UPDATE server_key=%s, name=%s, enabled=1, revoked_at=NULL',
-            (serial, name or serial, server_key, server_key, name or serial))
+            'INSERT INTO devices (serial, name, owner, server_key) VALUES (%s, %s, %s, %s) '
+            'ON DUPLICATE KEY UPDATE server_key=%s, name=%s, owner=%s, enabled=1, revoked_at=NULL',
+            (serial, name or serial, owner, server_key, server_key, name or serial, owner))
         _log_access(cur, serial, 'REGISTER', True, name)
         conn.commit()
         print(json.dumps({'ok': True, 'server_key': server_key}))
@@ -87,12 +88,33 @@ def enable(serial):
     finally:
         cur.close(); conn.close()
 
+def set_info(serial, field=None, value=''):
+    """Set a descriptive field on a device: name / owner / contact / note / group."""
+    cols = {'name': 'name', 'owner': 'owner', 'contact': 'owner_contact',
+            'note': 'note', 'group': 'owner_group'}
+    if field not in cols:
+        print(json.dumps({'ok': False, 'error': 'field must be one of: ' + ', '.join(cols)}))
+        return
+    conn = db()
+    cur = conn.cursor()
+    try:
+        cur.execute('UPDATE devices SET {}=%s WHERE serial=%s'.format(cols[field]), (value, serial))
+        if cur.rowcount:
+            conn.commit()
+            _log_access(cur, serial, 'SET-INFO', True, '{}={}'.format(field, value))
+            conn.commit()
+            print(json.dumps({'ok': True, 'serial': serial, field: value}, ensure_ascii=False))
+        else:
+            print(json.dumps({'ok': False, 'error': 'unknown_device'}))
+    finally:
+        cur.close(); conn.close()
+
 def status(serial=None):
     conn = db()
     cur = conn.cursor(pymysql.cursors.DictCursor)
     try:
         if serial:
-            cur.execute('SELECT serial, name, enabled, created_at, revoked_at, access_count, last_access_at FROM devices WHERE serial=%s', (serial,))
+            cur.execute('SELECT serial, name, owner, owner_contact, note, owner_group, enabled, created_at, revoked_at, access_count, last_access_at, failed_attempts, locked_until FROM devices WHERE serial=%s', (serial,))
             row = cur.fetchone()
             if row:
                 row = {k: (str(v) if v is not None else None) for k, v in row.items()}
@@ -100,10 +122,12 @@ def status(serial=None):
             else:
                 print(json.dumps({'ok': False, 'error': 'unknown_device'}))
         else:
-            cur.execute('SELECT serial, name, enabled, access_count, last_access_at FROM devices ORDER BY created_at')
+            cur.execute('SELECT serial, name, owner, owner_group, enabled, access_count, last_access_at FROM devices ORDER BY created_at')
             for r in cur.fetchall():
                 flag = 'ACTIVE' if r['enabled'] else 'REVOKED'
-                print(f'  [{flag}] {r["serial"]}  "{r["name"]}"  accesses={r["access_count"]}  last={r["last_access_at"]}')
+                who = f'  owner={r["owner"]}' if r['owner'] else ''
+                grp = f'  group={r["owner_group"]}' if r['owner_group'] else ''
+                print(f'  [{flag}] {r["serial"]}  "{r["name"]}"{who}{grp}  accesses={r["access_count"]}  last={r["last_access_at"]}')
     finally:
         cur.close(); conn.close()
 
@@ -129,10 +153,11 @@ if __name__ == '__main__':
     a3 = args[3] if len(args) > 3 else ''
 
     dispatch = {
-        'register': lambda: register(a1, a2, a3 in ('1','force','true')),
+        'register': lambda: register(a1, a2, a3, (args[4] if len(args) > 4 else '') in ('1','force','true')),
         'revoke':   lambda: revoke(a1),
         'enable':   lambda: enable(a1),
         'status':   lambda: status(a1),
+        'set-info': lambda: set_info(a1, a2, a3),
         'log':      lambda: show_log(a1 or 20),
     }
 

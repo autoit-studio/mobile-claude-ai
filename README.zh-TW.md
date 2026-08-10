@@ -104,7 +104,17 @@ node disk/.mca/vault/vault.js --action=serial --drive=D
 
 ```bash
 export MCA_DB_PASS=...        # 參見 auth.py 的 DB_CONFIG
-python3 server/auth.py register 'HW:XXXXXXXXXXXX' '我的隨身碟'
+python3 server/auth.py register 'HW:XXXXXXXXXXXX' '我的隨身碟' '王小明'
+```
+
+每支碟都可以記錄名稱、持有人、聯絡方式與備註 —— 當你發出多支碟時特別有用：
+
+```bash
+python3 server/auth.py set-info 'HW:XXXX' owner   '王小明'
+python3 server/auth.py set-info 'HW:XXXX' contact 'ming@example.com'
+python3 server/auth.py set-info 'HW:XXXX' name    '外勤筆電專用碟'
+python3 server/auth.py set-info 'HW:XXXX' note    '2026-08 發出'
+python3 server/auth.py set-info 'HW:XXXX' group   'team-a'   # 共用記憶池
 ```
 
 ### 3. 準備隨身碟

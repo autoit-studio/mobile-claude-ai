@@ -128,7 +128,18 @@ Then, on the server:
 
 ```bash
 export MCA_DB_PASS=...        # see DB_CONFIG in auth.py
-python3 server/auth.py register 'HW:XXXXXXXXXXXX' 'my stick'
+python3 server/auth.py register 'HW:XXXXXXXXXXXX' 'my stick' 'Jane Doe'
+```
+
+Each device record can carry a label, a holder, a contact and a note — useful
+once you hand sticks out or run more than one:
+
+```bash
+python3 server/auth.py set-info 'HW:XXXX' owner   'Jane Doe'
+python3 server/auth.py set-info 'HW:XXXX' contact 'jane@example.com'
+python3 server/auth.py set-info 'HW:XXXX' name    'field laptop stick'
+python3 server/auth.py set-info 'HW:XXXX' note    'issued 2026-08'
+python3 server/auth.py set-info 'HW:XXXX' group   'team-a'   # share the memory pool
 ```
 
 ### 3. Prepare the stick

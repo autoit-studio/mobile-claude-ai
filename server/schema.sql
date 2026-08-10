@@ -32,7 +32,7 @@ CREATE TABLE `access_log` (
   PRIMARY KEY (`id`),
   KEY `idx_serial` (`serial`),
   KEY `idx_logged` (`logged_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=87 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=91 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `command_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -68,6 +68,9 @@ CREATE TABLE `devices` (
   `session_expires` datetime DEFAULT NULL,
   `lockout_level` int(11) NOT NULL DEFAULT 0 COMMENT 'escalating lockout tier',
   `owner_group` varchar(64) NOT NULL DEFAULT '',
+  `owner` varchar(128) NOT NULL DEFAULT '' COMMENT 'person holding this disk',
+  `owner_contact` varchar(128) NOT NULL DEFAULT '' COMMENT 'email/phone, optional',
+  `note` varchar(255) NOT NULL DEFAULT '' COMMENT 'free-form notes',
   PRIMARY KEY (`id`),
   UNIQUE KEY `serial` (`serial`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -112,7 +115,7 @@ CREATE TABLE `secrets` (
   `serial` varchar(128) NOT NULL DEFAULT '' COMMENT 'either group- or serial-scoped',
   `name` varchar(128) NOT NULL,
   `rel_path` varchar(255) NOT NULL DEFAULT '' COMMENT 'where to drop it under claude-home, blank=env only',
-  `value_enc` mediumtext NOT NULL COMMENT 'AES-256-GCM(value, MCA_SECRETS_KEY)',
+  `value_enc` mediumtext NOT NULL COMMENT 'AES-256-GCM(value, KAD_SECRETS_KEY)',
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
