@@ -1,5 +1,7 @@
 # Keith AI Disk
 
+**English** · [繁體中文](README.zh-TW.md)
+
 Carry your own Claude Code on a USB stick — credentials encrypted at rest,
 authorized by your own server on every launch, and **revocable the moment you
 lose the stick**.
