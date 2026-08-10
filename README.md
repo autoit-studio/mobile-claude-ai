@@ -6,8 +6,8 @@ Carry your own Claude Code on a USB stick — credentials encrypted at rest,
 authorized by your own server on every launch, and **revocable the moment you
 lose the stick**.
 
-Plug it into any Windows machine, type a PIN, work. Unplug it and nothing is
-left behind. Lose it and one command on your server makes the vault
+Plug it into any Windows or macOS machine, type a PIN, work. Unplug it and
+nothing is left behind. Lose it and one command on your server makes the vault
 permanently undecryptable — without touching any of your other devices.
 
 > **This is a personal tool for your own credentials on your own machines.**
@@ -47,7 +47,9 @@ a successful unlock mints a 12-hour session token used for everything else.
 ## What it does
 
 - **Portable** — bundled Node + Claude Code CLI; no install on the host, adapts
-  to whatever drive letter it gets.
+  to whatever drive letter or mount point it gets.
+- **Windows and macOS** — `.bat` launchers on Windows, `.command` on macOS,
+  driving the same vault and the same server.
 - **Native CLI** — runs the real `claude` binary, so you get the full
   interactive session and conversation continuity, not a wrapper.
 - **Audit** — every launch (time, IP, hostname, user, OS) and every prompt is
@@ -70,17 +72,24 @@ a successful unlock mints a 12-hour session token used for everything else.
 
 ```
 disk/                        # contents of the USB stick
-  Mobile Claude.bat               # launcher
-  Mobile Claude (ops).bat         # launcher + session-scoped secrets
+  Mobile Claude.bat               # launcher            (Windows)
+  Mobile Claude (ops).bat         # + session-scoped secrets
   Change PIN.bat
   Update.bat
+  Mobile Claude.command           # launcher            (macOS)
+  Mobile Claude (ops).command     # + session-scoped secrets
+  Change PIN.command
+  Update.command
   .mca/                      # hidden; all machinery
-    claude-cli/              # (you provide) Node + @anthropic-ai/claude-code
+    claude-cli/              # (you provide) Node + @anthropic-ai/claude-code, Windows
+    claude-cli-mac/          # (you provide) the same, macOS build
     claude-home/             # redirected HOME; credentials live here only while running
     vault/
       vault.js               # three-factor encrypt/decrypt, PIN entry, change-pin
-      get-serial.ps1         # reads the USB hardware serial
-      setup-hook.js          # registers the hooks for today's drive letter
+      get-serial.ps1         # reads the USB hardware serial (Windows, WMI)
+      get-serial-mac.js      # reads the USB hardware serial (macOS, diskutil + system_profiler)
+      launch.sh              # the macOS launcher state machine
+      setup-hook.js          # registers the hooks for today's drive letter / mount point
       log-prompt.js          # UserPromptSubmit -> local queue
       flush-log.js           # ships the queue (offline tolerant)
       digest.js              # SessionStart -> injects recalled experience
@@ -120,9 +129,22 @@ cp server/config.example.php /path/outside/webroot/config.php   # fill it in
 
 Read the USB hardware serial on the machine where the stick is plugged in:
 
-```
+```bash
+# Windows — pass the drive letter
 node disk/.mca/vault/vault.js --action=serial --drive=D
+
+# macOS — the mount point is derived from the script's own location
+node disk/.mca/vault/vault.js --action=serial
 ```
+
+> **One stick on both operating systems?** Register whatever each OS reports —
+> and check they match first. Windows reads the serial over WMI while macOS
+> reads the USB descriptor, so the same stick can come back as two different
+> strings (or fall back to `VOL:` on one of them). The serial is part of the
+> key, so a mismatch means the vault simply will not open on the other OS.
+> Run the command above on both machines: identical output means one
+> registration serves both; different output means treat them as two devices,
+> each with its own stick.
 
 Then, on the server:
 
@@ -145,21 +167,46 @@ python3 server/auth.py set-info 'HW:XXXX' group   'team-a'   # share the memory 
 ### 3. Prepare the stick
 
 1. Copy `disk/` to the root of the USB drive.
-2. Put a portable Node.js and the Claude Code npm package under
-   `.mca/claude-cli/` (`node/node.exe` and
-   `npm-global/node_modules/@anthropic-ai/claude-code/`).
+2. Put a portable Node.js and the Claude Code npm package on the stick, for
+   whichever platforms you want to launch from:
+
+   **Windows** — `.mca/claude-cli/`:
+   ```
+   node/node.exe
+   npm-global/node_modules/@anthropic-ai/claude-code/
+   ```
+
+   **macOS** — `.mca/claude-cli-mac/` (a `darwin-arm64` or `darwin-x64` build):
+   ```bash
+   # from the stick root, with a portable node already at .mca/claude-cli-mac/node/
+   PATH="$PWD/.mca/claude-cli-mac/node/bin:$PATH" \
+     npm install -g --prefix .mca/claude-cli-mac/npm-global @anthropic-ai/claude-code
+   ```
+   This yields `node/bin/node` and `npm-global/bin/claude`, which is what the
+   `.command` launchers expect. Both toolchains can live on one stick.
 3. Copy `config.json.example` to `config.json` and fill in `api_url` and the
    serial you registered.
-4. Hide the machinery: `attrib +h +s D:\.mca`
+4. Hide the machinery — Windows only: `attrib +h +s D:\.mca`
+   (on macOS the leading dot already hides it).
+5. macOS only — make the launchers runnable, since FAT/exFAT sticks written on
+   Windows lose the executable bit:
+   ```bash
+   chmod +x *.command .mca/vault/launch.sh
+   ```
 
 ### 4. First run
 
-Double-click `Mobile Claude.bat`. It will ask you to choose a PIN, sign you in to
-Claude, seal the vault, and start the CLI. After that, each launch is: PIN →
-server check → session.
+Double-click `Mobile Claude.bat` (Windows) or `Mobile Claude.command` (macOS).
+It will ask you to choose a PIN, sign you in to Claude, seal the vault, and
+start the CLI. After that, each launch is: PIN → server check → session.
 
-PINs are letters and digits, 4+ — the launcher round-trips them through
-`cmd.exe`, where other characters break the pipe.
+PINs are letters and digits, 4+ — the Windows launcher round-trips them through
+`cmd.exe`, where other characters break the pipe. The rule is enforced on both
+platforms so a stick stays usable on either.
+
+On macOS the first double-click may be blocked by Gatekeeper because the file
+came from another machine. Right-click the `.command` → **Open** → **Open**
+once, and it is trusted from then on.
 
 ## Losing the stick
 
@@ -181,7 +228,11 @@ password needs changing.
   yourself; do not run it as a service for others.
 - **Online-only by design.** Unlock requires reaching your server (fail-closed).
   If the server is unreachable the stick will not open.
-- **Windows.** The launchers are batch files and the serial is read via WMI.
+- **Windows and macOS.** Linux is not covered: it would need its own launcher
+  and a `udev`-based serial probe.
+- **The stick's identity is read per-OS.** Windows uses WMI, macOS uses
+  `diskutil` + `system_profiler`. Confirm the two agree before expecting one
+  registration to serve both — see [Register a stick](#2-register-a-stick).
 - **The startup banner cannot be hidden** — that is the CLI's own UI.
 
 ## License

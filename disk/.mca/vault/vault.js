@@ -14,7 +14,7 @@ const path = require('path');
 const os = require('os');
 const https = require('https');
 const readline = require('readline');
-const { execSync } = require('child_process');
+const { execSync, execFileSync } = require('child_process');
 
 const SALT = 'MobileClaude-Vault-v1';
 const ALGO = 'aes-256-gcm';
@@ -55,12 +55,22 @@ function report(code) {
     }
 }
 
+// Where the stick is mounted: <mount>/.mca/vault -> <mount>. macOS has no drive
+// letters, so the probe is told the mount point instead of --drive.
+const stickRoot = path.dirname(path.dirname(__dirname));
+
+// Both probes answer in the same shape ("HW:..." preferred, "VOL:..." fallback),
+// so the key derivation below does not care which platform produced it.
 function getUSBSerial() {
-    const scriptPath = path.join(__dirname, 'get-serial.ps1');
     try {
-        const s = execSync(
-            `powershell -NoProfile -ExecutionPolicy Bypass -File "${scriptPath}" -DriveLetter ${driveLetter}`,
-            { encoding: 'utf8' }
+        const s = (process.platform === 'darwin'
+            ? execFileSync(
+                process.execPath,
+                [path.join(__dirname, 'get-serial-mac.js'), stickRoot],
+                { encoding: 'utf8' })
+            : execSync(
+                `powershell -NoProfile -ExecutionPolicy Bypass -File "${path.join(__dirname, 'get-serial.ps1')}" -DriveLetter ${driveLetter}`,
+                { encoding: 'utf8' })
         ).trim();
         if (s) return s;
     } catch (_) {}

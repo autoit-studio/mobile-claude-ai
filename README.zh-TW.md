@@ -4,7 +4,7 @@
 
 把你自己的 Claude Code 裝進隨身碟 —— 憑證加密存放、每次啟動都經過你自己的伺服器授權，**遺失時可立即撤銷**。
 
-插進任何一台 Windows 電腦，輸入 PIN，開始工作。拔掉後不留任何痕跡。萬一弄丟，在你的伺服器上一行指令，金庫就永遠打不開了 —— 而且**完全不影響你其他任何裝置**。
+插進任何一台 Windows 或 macOS 電腦，輸入 PIN，開始工作。拔掉後不留任何痕跡。萬一弄丟，在你的伺服器上一行指令，金庫就永遠打不開了 —— 而且**完全不影響你其他任何裝置**。
 
 > **這是給你自己的憑證、在你自己的電腦上使用的個人工具。**
 > 它不是用來讓別人共用你的 Claude 訂閱，也不是託管服務。請見 [使用範圍與限制](#使用範圍與限制)。
@@ -33,7 +33,8 @@ PIN **從不離開隨身碟**：送出的只是 PBKDF2 驗證子，伺服器比�
 
 ## 功能
 
-- **可攜** —— 自帶 Node 與 Claude Code CLI，主機不用安裝任何東西，磁碟代號變了也能用。
+- **可攜** —— 自帶 Node 與 Claude Code CLI，主機不用安裝任何東西，磁碟代號或掛載位置變了也能用。
+- **Windows 與 macOS 皆可** —— Windows 走 `.bat`、macOS 走 `.command`，共用同一套金庫與同一台伺服器。
 - **原生 CLI** —— 執行真正的 `claude` 程式，完整的互動介面與對話連續性，不是包一層殼。
 - **稽核** —— 每次啟動（時間、IP、電腦名稱、使用者、作業系統）與每一句指令都記錄到你的伺服器；離線時先存在本機，之後自動補送。
 - **工作階段稽核** —— 結束時上傳一份精簡記錄：實際執行了哪些工具、指令、檔案。
@@ -47,17 +48,24 @@ PIN **從不離開隨身碟**：送出的只是 PBKDF2 驗證子，伺服器比�
 
 ```
 disk/                        # 隨身碟的內容
-  Mobile Claude.bat               # 啟動器
+  Mobile Claude.bat               # 啟動器                    （Windows）
   Mobile Claude (ops).bat         # 啟動器 + 遞送工作階段祕密
   Change PIN.bat             # 變更 PIN
   Update.bat                 # 更新
+  Mobile Claude.command           # 啟動器                    （macOS）
+  Mobile Claude (ops).command     # 啟動器 + 遞送工作階段祕密
+  Change PIN.command         # 變更 PIN
+  Update.command             # 更新
   .mca/                      # 隱藏資料夾；所有機件都在這裡
-    claude-cli/              # （你自行放入）Node 與 @anthropic-ai/claude-code
+    claude-cli/              # （你自行放入）Node 與 @anthropic-ai/claude-code，Windows 版
+    claude-cli-mac/          # （你自行放入）同上，macOS 版
     claude-home/             # 被導向的 HOME；憑證只在執行期間存在於此
     vault/
       vault.js               # 三因素加解密、PIN 輸入、變更 PIN
-      get-serial.ps1         # 讀取 USB 硬體序號
-      setup-hook.js          # 依當下磁碟代號註冊 hooks
+      get-serial.ps1         # 讀取 USB 硬體序號（Windows，走 WMI）
+      get-serial-mac.js      # 讀取 USB 硬體序號（macOS，走 diskutil + system_profiler）
+      launch.sh              # macOS 啟動器的狀態機本體
+      setup-hook.js          # 依當下磁碟代號 / 掛載位置註冊 hooks
       log-prompt.js          # UserPromptSubmit -> 寫入本機佇列
       flush-log.js           # 送出佇列（可離線）
       digest.js              # SessionStart -> 注入回憶起的經驗
@@ -96,9 +104,19 @@ cp server/config.example.php /網站根目錄之外/config.php   # 填入設定
 
 在插著隨身碟的電腦上讀出硬體序號：
 
-```
+```bash
+# Windows —— 要指定磁碟代號
 node disk/.mca/vault/vault.js --action=serial --drive=D
+
+# macOS —— 掛載位置由腳本自身所在路徑推得，不必指定
+node disk/.mca/vault/vault.js --action=serial
 ```
+
+> **同一支碟想在兩種系統上用？** 先確認兩邊讀到的序號一樣。Windows 走 WMI、macOS 讀 USB 描述元，
+> 同一支碟很可能回報成兩個不同字串（甚至其中一邊退回 `VOL:`）。序號是金鑰的一部分，
+> **只要不一致，金庫在另一個系統上就打不開**。
+> 在兩台機器各跑一次上面的指令：輸出相同 → 註冊一次即可兩邊共用；
+> 輸出不同 → 當成兩個獨立裝置、各用各的碟。
 
 然後在伺服器上：
 
@@ -120,16 +138,37 @@ python3 server/auth.py set-info 'HW:XXXX' group   'team-a'   # 共用記憶池
 ### 3. 準備隨身碟
 
 1. 把 `disk/` 的內容複製到隨身碟根目錄。
-2. 在 `.mca/claude-cli/` 底下放入可攜版 Node.js 與 Claude Code 套件
-   （`node/node.exe` 以及 `npm-global/node_modules/@anthropic-ai/claude-code/`）。
+2. 依你要從哪些系統啟動，把可攜版 Node.js 與 Claude Code 套件放上碟：
+
+   **Windows** —— 放在 `.mca/claude-cli/`：
+   ```
+   node/node.exe
+   npm-global/node_modules/@anthropic-ai/claude-code/
+   ```
+
+   **macOS** —— 放在 `.mca/claude-cli-mac/`（`darwin-arm64` 或 `darwin-x64` 版）：
+   ```bash
+   # 在碟根目錄執行，前提是可攜 node 已放在 .mca/claude-cli-mac/node/
+   PATH="$PWD/.mca/claude-cli-mac/node/bin:$PATH" \
+     npm install -g --prefix .mca/claude-cli-mac/npm-global @anthropic-ai/claude-code
+   ```
+   裝完會得到 `node/bin/node` 與 `npm-global/bin/claude`，正是 `.command` 啟動器預期的位置。
+   兩套工具鏈可以同時放在同一支碟上。
 3. 把 `config.json.example` 複製成 `config.json`，填入 `api_url` 與剛才註冊的序號。
-4. 隱藏機件：`attrib +h +s D:\.mca`
+4. 隱藏機件（僅 Windows 需要）：`attrib +h +s D:\.mca`
+   （macOS 上開頭的點號本身就是隱藏檔）。
+5. 僅 macOS —— 補上執行權限。在 Windows 上寫入的 FAT/exFAT 碟不會保留執行位元：
+   ```bash
+   chmod +x *.command .mca/vault/launch.sh
+   ```
 
 ### 4. 首次啟動
 
-雙擊 `Mobile Claude.bat`。它會請你設定 PIN、登入 Claude、封存金庫，然後啟動 CLI。之後每次啟動就是：輸入 PIN → 伺服器驗證 → 開始工作。
+雙擊 `Mobile Claude.bat`（Windows）或 `Mobile Claude.command`（macOS）。它會請你設定 PIN、登入 Claude、封存金庫，然後啟動 CLI。之後每次啟動就是：輸入 PIN → 伺服器驗證 → 開始工作。
 
-PIN 限**英文字母與數字、4 碼以上** —— 因為啟動器會透過 `cmd.exe` 傳遞 PIN，其他字元會破壞管線。
+PIN 限**英文字母與數字、4 碼以上** —— 因為 Windows 啟動器會透過 `cmd.exe` 傳遞 PIN，其他字元會破壞管線。兩個平台都套用同一條規則，這樣同一支碟在哪邊都能用。
+
+在 macOS 上第一次雙擊可能被 Gatekeeper 擋下（因為檔案來自別台機器）。在該 `.command` 上按右鍵 → **打開** → **打開**，之後就不會再問。
 
 ## 隨身碟遺失時
 
@@ -145,7 +184,9 @@ python3 server/auth.py revoke 'HW:XXXXXXXXXXXX'
 
 - **你的憑證、你的電腦。** Anthropic 的條款允許以 OAuth 進行 Claude Code 的一般個人使用，但**禁止**把 Free/Pro/Max 方案的憑證用來代其他人發送請求。請自己用；不要拿來當成給別人使用的服務。
 - **設計上必須連線。** 解鎖需要連上你的伺服器（連不上就不開，fail-closed）。
-- **僅支援 Windows。** 啟動器是批次檔，序號透過 WMI 讀取。
+- **支援 Windows 與 macOS。** 不含 Linux —— 那需要另寫啟動器與一套走 `udev` 的序號探測。
+- **碟的身分是各系統各自讀取的。** Windows 用 WMI、macOS 用 `diskutil` + `system_profiler`。
+  想用一次註冊涵蓋兩邊，請先確認兩者讀到的值相同 —— 見[註冊隨身碟](#2-註冊隨身碟)。
 - **開頭的啟動畫面無法隱藏** —— 那是 CLI 本身的介面。
 
 ## 授權

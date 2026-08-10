@@ -10,10 +10,20 @@ the code.
 ## Shape of the repo
 
 - `disk/` — what gets copied to the USB stick.
-  - `*.bat` — the launchers. `cmd.exe`, so **CRLF line endings and ASCII only**
-    (LF silently mangles every line; non-ASCII breaks on CP950 systems).
+  - `*.bat` — the Windows launchers. `cmd.exe`, so **CRLF line endings and
+    ASCII only** (LF silently mangles every line; non-ASCII breaks on CP950
+    systems).
+  - `*.command` — the macOS launchers, and the exact mirror image: **LF only**
+    (CRLF makes `bash` choke on every line) and they must keep the executable
+    bit. `.gitattributes` pins both conventions; don't undo it.
+    They are thin wrappers — the real state machine is `.mca/vault/launch.sh`,
+    so a fix lands in one place rather than four.
   - `.mca/vault/*.js` — plain Node, no dependencies, no build step. Run them
     directly with the bundled Node.
+  - Platform-specific pieces are exactly two: the launcher and the serial probe
+    (`get-serial.ps1` on Windows, `get-serial-mac.js` on macOS). Everything else
+    is shared — keep it that way, and keep both probes answering in the same
+    `HW:` / `VOL:` shape so key derivation stays platform-blind.
   - `.mca/workspace/CLAUDE.md` — instructions for the *portable assistant that
     runs from the stick*. Not this file; don't confuse the two.
 - `server/` — deploy on the owner's own host.
@@ -113,14 +123,24 @@ every `define()` in plain text, one GET away.
 There is no test suite. Verify by hand against a real device record:
 
 ```
-node disk/.mca/vault/vault.js --action=serial --drive=D
+node disk/.mca/vault/vault.js --action=serial --drive=D   # omit --drive on macOS
 printf 'PIN\n' | node disk/.mca/vault/vault.js --action=unlock --drive=D
 node disk/.mca/vault/vault.js --action=cleanup --drive=D
 php -l server/api.php
 python3 -c "import ast;ast.parse(open('server/auth.py').read())"
+bash -n disk/.mca/vault/launch.sh disk/*.command
 ```
 
-Check `file disk/*.bat` still reports **CRLF** after editing a launcher.
+Check `file disk/*.bat` still reports **CRLF**, and `disk/*.command` **LF**,
+after editing a launcher.
+
+`launch.sh` can be exercised without a stick: point `.mca/claude-cli-mac/node/bin/node`
+and `.mca/claude-cli-mac/npm-global/bin/claude` at stub scripts that echo a
+scripted result code, and drive it with a PIN on stdin. Every branch should be
+walked — `OK`, `BAD_PIN`, `PIN_NOT_SET`, `NO_VAULT`, `EXPIRED`, `REVOKED`,
+`NOT_REGISTERED`, `LOCKED_OUT`, `WRONG_DRIVE`, `SERVER_UNREACHABLE`, and an
+unmapped code — and **only `OK` may reach the CLI**; everything else must exit
+non-zero. A failed `lock` after login must never shred the fresh credential.
 
 ## Scope
 
