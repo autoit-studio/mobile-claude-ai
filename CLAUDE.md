@@ -71,6 +71,32 @@ Related invariants, each of which exists because it was got wrong once:
 - **Failed PIN attempts must feed `mca_bad_pin()`** from every path that checks
   a PIN (`verify` *and* `set-pin`), or that path becomes an unthrottled oracle.
 
+## Rotating the update signing key
+
+`MCA_UPDATE_SIGN_KEY` is the only trust root for updates — whoever holds it can
+ship arbitrary code to every stick pinning its public half. Leaks happen (a
+paste, a `grep` into a saved terminal session, a backup that turned out to be
+readable), so rotation is a rehearsed procedure: `server/rotate-sign-key.php`.
+
+**Server first, sticks second.** Flip `config.php` while a stick still pins the
+old public key and that stick rejects every manifest you sign — including the
+one that would deliver the new key. It fails closed, which is correct, but the
+only way back is editing its `config.json` by hand.
+
+Verify in three steps, because the middle one proves the rotation actually took:
+
+1. old-key stick → `update.js --check` reports the signature **INVALID**
+2. write the new public key into that stick's `config.json`
+3. `update.js --check` reports **up to date**
+
+`config.json` can never be shipped through the shared manifest when more than
+one stick exists: it carries a per-device `serial`, so one pushed copy would
+overwrite everyone else's.
+
+Related: keep `config.php` backups **out of the web root**. A `.bak` suffix
+stops PHP from parsing the file but not from serving it — the whole config,
+every `define()` in plain text, one GET away.
+
 ## Conventions
 
 - Node scripts take `--action=...` / `--drive=X`; results go to stdout, or to a
