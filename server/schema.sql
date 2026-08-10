@@ -32,7 +32,7 @@ CREATE TABLE `access_log` (
   PRIMARY KEY (`id`),
   KEY `idx_serial` (`serial`),
   KEY `idx_logged` (`logged_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=91 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=95 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `command_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -104,7 +104,7 @@ CREATE TABLE `experience` (
   PRIMARY KEY (`id`),
   KEY `idx_serial_time` (`serial`,`created_at`),
   FULLTEXT KEY `ft_body` (`title`,`body`,`tags`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `secrets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -115,7 +115,7 @@ CREATE TABLE `secrets` (
   `serial` varchar(128) NOT NULL DEFAULT '' COMMENT 'either group- or serial-scoped',
   `name` varchar(128) NOT NULL,
   `rel_path` varchar(255) NOT NULL DEFAULT '' COMMENT 'where to drop it under claude-home, blank=env only',
-  `value_enc` mediumtext NOT NULL COMMENT 'AES-256-GCM(value, KAD_SECRETS_KEY)',
+  `value_enc` mediumtext NOT NULL COMMENT 'AES-256-GCM(value, MCA_SECRETS_KEY)',
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
@@ -132,9 +132,16 @@ CREATE TABLE `session_log` (
   `summary` mediumtext NOT NULL,
   `host` varchar(128) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `input_tokens` bigint(20) NOT NULL DEFAULT 0,
+  `output_tokens` bigint(20) NOT NULL DEFAULT 0,
+  `cache_create_tokens` bigint(20) NOT NULL DEFAULT 0,
+  `cache_read_tokens` bigint(20) NOT NULL DEFAULT 0,
+  `total_tokens` bigint(20) NOT NULL DEFAULT 0,
+  `turns` int(11) NOT NULL DEFAULT 0,
+  `models` varchar(255) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
   KEY `idx_serial_time` (`serial`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

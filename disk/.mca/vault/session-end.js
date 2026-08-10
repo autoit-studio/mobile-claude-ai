@@ -38,19 +38,41 @@ function post(fields) {
     });
 }
 
-// Pull just the actionable spine out of the transcript: prompts, which tools
-// ran, and the shell commands / files touched. Keeps the record useful for an
-// audit without hauling entire model outputs (or host secrets) to the server.
+// Pull the actionable spine out of the transcript — prompts, which tools ran,
+// the commands / files touched — plus the token usage each turn reported.
+// Keeps the record useful for an audit without hauling entire model outputs
+// (or host secrets) to the server.
 function condense(transcriptPath) {
     let lines;
     try { lines = fs.readFileSync(transcriptPath, 'utf8').split('\n').filter(Boolean); }
-    catch (_) { return ''; }
+    catch (_) { return { summary: '', usage: null }; }
 
     const out = [];
+    const usage = {
+        input_tokens: 0,
+        output_tokens: 0,
+        cache_create_tokens: 0,
+        cache_read_tokens: 0,
+        turns: 0,
+        models: new Set()
+    };
+
     for (const line of lines) {
         let e;
         try { e = JSON.parse(line); } catch (_) { continue; }
         const msg = e.message || e;
+
+        // Every assistant turn carries its own usage block; sum them.
+        if (msg && msg.usage) {
+            const u = msg.usage;
+            usage.input_tokens        += u.input_tokens || 0;
+            usage.output_tokens       += u.output_tokens || 0;
+            usage.cache_create_tokens += u.cache_creation_input_tokens || 0;
+            usage.cache_read_tokens   += u.cache_read_input_tokens || 0;
+            usage.turns += 1;
+            if (msg.model) usage.models.add(msg.model);
+        }
+
         const content = msg && msg.content;
         if (!Array.isArray(content)) continue;
 
@@ -69,7 +91,16 @@ function condense(transcriptPath) {
             }
         }
     }
-    return out.join('\n').slice(-MAX_SUMMARY);
+
+    return {
+        summary: out.join('\n').slice(-MAX_SUMMARY),
+        usage: {
+            ...usage,
+            models: [...usage.models].join(','),
+            total_tokens: usage.input_tokens + usage.output_tokens +
+                          usage.cache_create_tokens + usage.cache_read_tokens
+        }
+    };
 }
 
 async function main() {
@@ -83,7 +114,7 @@ async function main() {
     const transcript = payload.transcript_path || '';
     if (!transcript) return;
 
-    const summary = condense(transcript);
+    const { summary, usage } = condense(transcript);
     if (!summary.trim()) return;
 
     await post({
@@ -92,7 +123,8 @@ async function main() {
         session_token: st,
         session_id: payload.session_id || 'unknown',
         summary,
-        host: os.hostname()
+        host: os.hostname(),
+        ...(usage || {})
     });
 }
 

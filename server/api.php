@@ -441,8 +441,22 @@ if ($act === 'session-log') {
     $host = trim((string)($_POST['host'] ?? ''));
     if ($serial === '' || $session === '' || $summary === '') mca_out(['ok' => false, 'error' => 'serial, session_token, summary required'], 400);
     mca_require_session($db, $serial, $session);
-    $st = mysqli_prepare($db, 'INSERT INTO session_log (serial, session_id, summary, host) VALUES (?, ?, ?, ?)');
-    mysqli_stmt_bind_param($st, 'ssss', $serial, $sid, $summary, $host);
+    // token usage reported by the CLI transcript (0 when not supplied)
+    $inTok  = (int)($_POST['input_tokens'] ?? 0);
+    $outTok = (int)($_POST['output_tokens'] ?? 0);
+    $ccTok  = (int)($_POST['cache_create_tokens'] ?? 0);
+    $crTok  = (int)($_POST['cache_read_tokens'] ?? 0);
+    $totTok = (int)($_POST['total_tokens'] ?? 0);
+    $turns  = (int)($_POST['turns'] ?? 0);
+    $models = substr(trim((string)($_POST['models'] ?? '')), 0, 255);
+
+    $st = mysqli_prepare($db,
+        'INSERT INTO session_log (serial, session_id, summary, host,
+            input_tokens, output_tokens, cache_create_tokens, cache_read_tokens,
+            total_tokens, turns, models)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    mysqli_stmt_bind_param($st, 'ssssiiiiiis', $serial, $sid, $summary, $host,
+        $inTok, $outTok, $ccTok, $crTok, $totTok, $turns, $models);
     mysqli_stmt_execute($st);
     mysqli_stmt_close($st);
     mca_out(['ok' => true]);
