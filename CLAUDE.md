@@ -1,0 +1,94 @@
+# Mobile Claude AI — notes for Claude
+
+A portable Claude Code that lives on a USB stick. Credentials are sealed on the
+stick under three factors and every launch is authorized by the owner's own
+server, so a lost stick can be killed remotely.
+
+Read `README.md` for the user-facing description. This file is about working on
+the code.
+
+## Shape of the repo
+
+- `disk/` — what gets copied to the USB stick.
+  - `*.bat` — the launchers. `cmd.exe`, so **CRLF line endings and ASCII only**
+    (LF silently mangles every line; non-ASCII breaks on CP950 systems).
+  - `.mca/vault/*.js` — plain Node, no dependencies, no build step. Run them
+    directly with the bundled Node.
+  - `.mca/workspace/CLAUDE.md` — instructions for the *portable assistant that
+    runs from the stick*. Not this file; don't confuse the two.
+- `server/` — deploy on the owner's own host.
+  - `api.php` — the only endpoint the stick talks to.
+  - `auth.py` — admin CLI (register / revoke / enable / status / set-info / log).
+  - `schema.sql`, `config.example.php`.
+
+## The security model — read before touching crypto
+
+```
+vault_key = PBKDF2(usb_serial | server_key | pin, salt=MobileClaude-Vault-v1, 150k)
+```
+
+Three independent factors, all required. Two properties hold the design up:
+
+1. **The PIN is verified server-side.** The stick sends only
+   `PBKDF2(pin, "mca-pin|"+serial, 200k)`; the server hashes that again before
+   storing it, and refuses to return `server_key` unless it matches. This is
+   what makes a stolen stick useless offline: without `server_key` there is
+   nothing to brute-force the vault against. **Never** add a client-side PIN
+   check that gates decryption locally — that would hand an attacker an offline
+   oracle and undo the whole model.
+
+2. **No long-term secret lives on the stick.** Auth is `serial + PIN`; a
+   successful unlock mints a 12-hour session token used for every other call.
+   Don't introduce a static API token on the disk.
+
+Related invariants, each of which exists because it was got wrong once:
+
+- **Changing `SALT` or the PIN-verifier salt invalidates every existing vault.**
+  Treat both as frozen.
+- **`change-pin` must stay atomic**: seal the new vault to `credentials.vault.new`
+  *first*, then flip the server verifier, then `renameSync`. Reverse that order
+  and a crash leaves the vault unopenable by either PIN.
+- **`lock` never prompts.** It runs unattended (session exit, startup re-seal)
+  with stdout redirected; a prompt there hangs the launcher invisibly, and a
+  blind Enter burns a server lockout attempt.
+- **Shred only after a successful seal.** If `lock` fails (offline), keep the
+  plaintext — a token refreshed during the session would otherwise be lost.
+- **The launcher is fail-closed.** Only `OK` proceeds; unknown or empty results
+  must halt.
+- **PINs are `[A-Za-z0-9]{4,}`.** The launcher round-trips the PIN through
+  `cmd.exe`, where `& | < > ^ % " ( )` and spaces corrupt the pipe. Validation
+  lives in `validPin()`; don't relax it without changing how the PIN is passed.
+- **Failed PIN attempts must feed `mca_bad_pin()`** from every path that checks
+  a PIN (`verify` *and* `set-pin`), or that path becomes an unthrottled oracle.
+
+## Conventions
+
+- Node scripts take `--action=...` / `--drive=X`; results go to stdout, or to a
+  file via `--result=` when the console is needed for a PIN prompt.
+- Hooks (`log-prompt`, `digest`, `session-end`) must never block or fail the
+  session: queue locally, ship in the background, always exit 0.
+- Anything written to the stick during a session (credentials, session token,
+  delivered secrets) must be removed by `lock` *and* by `cleanup`.
+- Server responses are JSON `{ok: true|false, ...}`; the disk maps `error`
+  strings to launcher labels, and anything unmapped is treated as failure.
+
+## Testing
+
+There is no test suite. Verify by hand against a real device record:
+
+```
+node disk/.mca/vault/vault.js --action=serial --drive=D
+printf 'PIN\n' | node disk/.mca/vault/vault.js --action=unlock --drive=D
+node disk/.mca/vault/vault.js --action=cleanup --drive=D
+php -l server/api.php
+python3 -c "import ast;ast.parse(open('server/auth.py').read())"
+```
+
+Check `file disk/*.bat` still reports **CRLF** after editing a launcher.
+
+## Scope
+
+This is a personal tool for its owner's own credentials on their own machines.
+Anthropic's terms permit OAuth for ordinary personal use of Claude Code and
+prohibit routing other people's requests through Free/Pro/Max credentials —
+don't add features that turn this into a service for third parties.
