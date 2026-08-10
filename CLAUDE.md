@@ -55,6 +55,16 @@ Related invariants, each of which exists because it was got wrong once:
   plaintext — a token refreshed during the session would otherwise be lost.
 - **The launcher is fail-closed.** Only `OK` proceeds; unknown or empty results
   must halt.
+- **Warnings are printed, not encoded into the result code.** Following from the
+  above: `unlock` once reported `OK_EXPIRING_6` when the refresh token had a week
+  left. The launcher has no branch for it, so a well-meant reminder became a
+  stick that refused to boot for that entire final week. `report()` carries
+  control signals only.
+- **A blanked credential is not a credential.** When a refresh is rejected,
+  Claude Code empties the token fields but keeps `scopes` and
+  `subscriptionType`, so the file still parses. Sealing it overwrites the last
+  good token in the vault; serving it produces a stick that unlocks and then
+  demands a login. Both paths go through `hasUsableTokens()` first.
 - **PINs are `[A-Za-z0-9]{4,}`.** The launcher round-trips the PIN through
   `cmd.exe`, where `& | < > ^ % " ( )` and spaces corrupt the pipe. Validation
   lives in `validPin()`; don't relax it without changing how the PIN is passed.

@@ -39,8 +39,9 @@ if exist "%RES%" del /q "%RES%"
 set "SL="
 set /p SL=<"%RES%"
 if exist "%RES%" del /q "%RES%"
-if "%SL%"=="LOCKED"   "%NODE%" "%VAULT%" --action=cleanup --drive=%DL% >nul 2>nul
-if "%SL%"=="NO_CREDS" "%NODE%" "%VAULT%" --action=cleanup --drive=%DL% >nul 2>nul
+if "%SL%"=="LOCKED"      "%NODE%" "%VAULT%" --action=cleanup --drive=%DL% >nul 2>nul
+if "%SL%"=="NO_CREDS"    "%NODE%" "%VAULT%" --action=cleanup --drive=%DL% >nul 2>nul
+if "%SL%"=="EMPTY_CREDS" "%NODE%" "%VAULT%" --action=cleanup --drive=%DL% >nul 2>nul
 start /b "" "%NODE%" "%BASE%vault\flush-log.js"
 
 :unlock
@@ -156,6 +157,10 @@ if exist "%RES%" del /q "%RES%"
 if "%LR%"=="LOCKED" (
   "%NODE%" "%VAULT%" --action=cleanup --drive=%DL% >nul 2>nul
   echo   [OK] Vault locked. Safe to remove USB.
+) else if "%LR%"=="EMPTY_CREDS" (
+  echo   [!] Signed out during this session - nothing new to seal.
+  echo       The vault still holds the previous credential; you will be asked
+  echo       to sign in again on the next launch. Safe to remove USB.
 ) else (
   echo   [!] Could not lock ^(%LR%^) - likely offline.
   echo       Credentials were NOT shredded to avoid losing a refreshed token.

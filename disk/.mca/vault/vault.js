@@ -194,6 +194,28 @@ function decrypt(json, key) {
     return decipher.update(Buffer.from(o.data, 'base64'), null, 'utf8') + decipher.final('utf8');
 }
 
+// When the server rejects a refresh, Claude Code rewrites .credentials.json
+// with the token fields blanked — scopes and subscriptionType survive, so the
+// file still parses and still looks like a credential. It is not one. Sealing
+// that shell would overwrite the vault's last good token with nothing, and
+// handing it back at unlock produces a stick that unlocks fine and then asks
+// for a login. Both paths ask here first.
+function readFileSafe(file) {
+    try { return fs.readFileSync(file, 'utf8'); } catch (_) { return ''; }
+}
+
+function hasUsableTokens(json) {
+    try {
+        // Strip a BOM before parsing. Nothing in this project writes one, but
+        // treating an unparseable file as "no tokens" means a stray BOM would
+        // silently drop a perfectly good credential — too costly to risk.
+        const o = JSON.parse(String(json).replace(/^\uFEFF/, '')).claudeAiOauth;
+        return !!(o && o.accessToken && o.refreshToken && o.refreshTokenExpiresAt > 0);
+    } catch (_) {
+        return false;
+    }
+}
+
 // --- ops secrets ---------------------------------------------------------
 // Secrets arrive over TLS at unlock and are written under claude-home, whose
 // whole subtree is shredded at lock/cleanup. A manifest records what was
@@ -413,6 +435,19 @@ async function main() {
         return 0;
     }
 
+    // A blanked credential is worse than none: sealing it destroys the only
+    // copy of a token that may still be good. Drop the shell instead and keep
+    // the vault as it stands. Short-circuits before the network and the PIN
+    // cache, so it still does the right thing offline.
+    if (args.action === 'lock' && !hasUsableTokens(readFileSafe(credFile))) {
+        try { fs.unlinkSync(credFile); } catch (_) {}
+        shredSecrets();
+        try { if (fs.existsSync(sessionFile)) fs.unlinkSync(sessionFile); } catch (_) {}
+        try { if (fs.existsSync(stFile)) fs.unlinkSync(stFile); } catch (_) {}
+        report('EMPTY_CREDS');
+        return 0;
+    }
+
     // The PIN gate: `unlock` and `status` ALWAYS prompt — that is the whole
     // security check, and must never be satisfied by a leftover cache.
     // Only the closing `lock` reuses the PIN entered at unlock, so the user
@@ -456,7 +491,13 @@ async function main() {
             try {
                 const creds = decrypt(fs.readFileSync(vaultFile, 'utf8'), key);
                 const oauth = JSON.parse(creds).claudeAiOauth;
-                if (oauth && oauth.refreshTokenExpiresAt && oauth.refreshTokenExpiresAt < Date.now()) {
+                // A blank token must take the same road as an expired one.
+                // Testing `oauth.refreshTokenExpiresAt &&` first let a sealed
+                // shell (expiry 0, tokens '') past the guard: the stick
+                // reported OK, wrote an empty credential, and the launcher
+                // skipped :reauth — so the owner saw "Device authorized"
+                // followed by a login prompt, with no way to tell why.
+                if (!hasUsableTokens(creds) || oauth.refreshTokenExpiresAt < Date.now()) {
                     report('EXPIRED');
                     break;
                 }
@@ -474,8 +515,16 @@ async function main() {
                 dropSecrets(res.secrets);
 
                 // Warn early enough to re-login at home, not on a borrowed PC.
-                const daysLeft = (oauth.refreshTokenExpiresAt - Date.now()) / 86400000;
-                report(daysLeft <= 7 ? `OK_EXPIRING_${Math.max(0, Math.floor(daysLeft))}` : 'OK');
+                // The warning is printed, never encoded into the result code:
+                // the launcher is fail-closed and admits a literal OK only, so
+                // an OK_EXPIRING_6 landing in the result file stopped the stick
+                // from starting at all — during exactly the week the warning
+                // was meant to be a gentle nudge.
+                const daysLeft = Math.max(0, Math.floor((oauth.refreshTokenExpiresAt - Date.now()) / 86400000));
+                if (daysLeft <= 7) {
+                    console.log(`  [!] Sign-in expires in ${daysLeft} day(s) - re-authenticate at home soon.`);
+                }
+                report('OK');
             } catch (_) {
                 report('WRONG_DRIVE');
             }
